@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Feed Free - Unbiased Feed (FF - UF)",
   "version": "1.8.1",
-  "description": "Take control of your feed. Block algorithmic recommendations, shorts, reels, and more on YouTube and Instagram.",
+  "description": "Take control of your feed. Block algorithmic recommendations, shorts, reels, and more on YouTube, Instagram, X, LinkedIn, and Reddit.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -16,7 +16,17 @@
     "https://www.youtube.com/*",
     "https://youtube.com/*",
     "https://www.instagram.com/*",
-    "https://instagram.com/*"
+    "https://instagram.com/*",
+    "https://x.com/*",
+    "https://www.x.com/*",
+    "https://twitter.com/*",
+    "https://www.twitter.com/*",
+    "https://www.linkedin.com/*",
+    "https://linkedin.com/*",
+    "https://www.reddit.com/*",
+    "https://reddit.com/*",
+    "https://old.reddit.com/*",
+    "https://sh.reddit.com/*"
   ],
   "action": {
     "default_popup": "src/popup/index.html",
@@ -35,7 +45,22 @@
   "content_scripts": [
     {
       "js": ["src/bootstrap/antiflicker.ts"],
-      "matches": ["https://www.youtube.com/*", "https://youtube.com/*", "https://www.instagram.com/*", "https://instagram.com/*"],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://youtube.com/*",
+        "https://www.instagram.com/*",
+        "https://instagram.com/*",
+        "https://x.com/*",
+        "https://www.x.com/*",
+        "https://twitter.com/*",
+        "https://www.twitter.com/*",
+        "https://www.linkedin.com/*",
+        "https://linkedin.com/*",
+        "https://www.reddit.com/*",
+        "https://reddit.com/*",
+        "https://old.reddit.com/*",
+        "https://sh.reddit.com/*"
+      ],
       "run_at": "document_start"
     },
     {
@@ -46,6 +71,21 @@
     {
       "js": ["src/content/instagram/index.ts"],
       "matches": ["https://www.instagram.com/*", "https://instagram.com/*"],
+      "run_at": "document_idle"
+    },
+    {
+      "js": ["src/content/x/index.ts"],
+      "matches": ["https://x.com/*", "https://www.x.com/*", "https://twitter.com/*", "https://www.twitter.com/*"],
+      "run_at": "document_idle"
+    },
+    {
+      "js": ["src/content/linkedin/index.ts"],
+      "matches": ["https://www.linkedin.com/*", "https://linkedin.com/*"],
+      "run_at": "document_idle"
+    },
+    {
+      "js": ["src/content/reddit/index.ts"],
+      "matches": ["https://www.reddit.com/*", "https://reddit.com/*", "https://old.reddit.com/*", "https://sh.reddit.com/*"],
       "run_at": "document_idle"
     }
   ],
