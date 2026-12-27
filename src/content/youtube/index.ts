@@ -3,6 +3,7 @@ import { updateStyles, removeAntiflicker } from '../shared/injector'
 import { DOMPatron } from '../shared/patron'
 import { getActiveRules } from './rules'
 import { handleYouTubeRedirect, setupYouTubeLogoInterceptor, updateYouTubeLogoLink } from './redirect'
+import { isUserTyping, showFeedFreeToast, setupStateMessageListener } from '../shared/utils'
 import type { CleanPlayerSize, FeedFreeState } from '../../types'
 
 const log = console.log.bind(console, '[FeedFree:YouTube]')
@@ -353,10 +354,10 @@ function manageMusicOverlay(state: FeedFreeState): void {
         opacity: 1 !important;
         background-color: rgba(9, 13, 22, 0.95);
         border-color: rgba(16, 185, 129, 0.4);
-        transform: scale(1.05);
+        transform: translate(-50%, -50%) scale(1.05);
       }
       #ff-music-toggle-btn:active {
-        transform: scale(0.95);
+        transform: translate(-50%, -50%) scale(0.95);
       }
       .ff-music-no-overlay .ytp-chrome-bottom,
       .ff-music-no-overlay .ytp-chrome-top,
@@ -666,13 +667,13 @@ function manageCleanPlayerControlButton(state: FeedFreeState): void {
   }
 }
 
-function injectShadowStyles(state: FeedFreeState): void {
-  if (!state.globalEnabled) return
+let hasInjectedShadowStyles = false
 
+function injectShadowStyles(state: FeedFreeState): void {
   try {
     const cssLines: string[] = []
 
-    if (state.youtube.nukeEndScreens) {
+    if (state.globalEnabled && state.youtube.nukeEndScreens) {
       cssLines.push(`
         .ytp-ce-element,
         .ytp-ce-element-show,
@@ -705,6 +706,10 @@ function injectShadowStyles(state: FeedFreeState): void {
           background-color: #000 !important;
         }
       `)
+    }
+
+    if (cssLines.length === 0 && !hasInjectedShadowStyles) {
+      return
     }
 
     const css = cssLines.join('\n')
@@ -747,6 +752,8 @@ function injectShadowStyles(state: FeedFreeState): void {
     shadowRoots.forEach((shadow) => {
       ensureStyleInShadow(shadow)
     })
+
+    hasInjectedShadowStyles = cssLines.length > 0
   } catch (e) {
     err('injectShadowStyles failed:', e)
   }
@@ -791,12 +798,12 @@ let lastShownQuery: string | null = null
 let currentToastElement: HTMLDivElement | null = null
 
 function checkAndShowShortsSearchNotification(): void {
-  if (!currentState?.globalEnabled) return
-  if (!currentState.youtube.nukeSearchShorts) {
+  if (!currentState?.globalEnabled || !currentState.youtube.nukeSearchShorts) {
     if (currentToastElement) {
       currentToastElement.remove()
       currentToastElement = null
     }
+    lastShownQuery = null
     return
   }
 
@@ -806,6 +813,7 @@ function checkAndShowShortsSearchNotification(): void {
       currentToastElement.remove()
       currentToastElement = null
     }
+    lastShownQuery = null
     return
   }
 
@@ -1016,19 +1024,13 @@ function handleStateChange(state: FeedFreeState): void {
 }
 
 function setupMessageListener(): void {
-  chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse): boolean | undefined => {
-    try {
-      const msg = message as { type: string; state?: FeedFreeState }
-      if (msg.type === 'feedfree:state' && msg.state) {
-        log('onMessage received — has state:', msg.state.globalEnabled)
-        handleStateChange(msg.state)
-        sendResponse?.({ ok: true })
-      }
-    } catch (e) {
-      err('onMessage handler failed:', e)
-    }
-    return undefined
-  })
+  setupStateMessageListener(
+    (state) => {
+      log('onMessage received — has state:', state.globalEnabled)
+      handleStateChange(state)
+    },
+    (e) => err('onMessage handler failed:', e),
+  )
 }
 
 function onYouTubeNavigate(): void {
@@ -1044,83 +1046,13 @@ function onYouTubeNavigate(): void {
   }
 }
 
-function isUserTyping(): boolean {
-  const active = document.activeElement
-  if (!active) return false
-  const tagName = active.tagName.toLowerCase()
-  return (
-    tagName === 'input' ||
-    tagName === 'textarea' ||
-    active.hasAttribute('contenteditable') ||
-    active.getAttribute('role') === 'textbox'
-  )
-}
-
-let activeFeedFreeToast: HTMLDivElement | null = null
-
-function showFeedFreeToast(message: string): void {
-  if (activeFeedFreeToast) {
-    activeFeedFreeToast.remove()
-  }
-
-  const toast = document.createElement('div')
-  toast.id = 'ff-status-toast'
-
-  const isDark = document.documentElement.hasAttribute('dark') ||
-    document.querySelector('html')?.getAttribute('system-tracker') === 'dark' ||
-    getComputedStyle(document.body).backgroundColor !== 'rgb(255, 255, 255)'
-
-  Object.assign(toast.style, {
-    position: 'fixed',
-    bottom: '60px',
-    left: '50%',
-    transform: 'translateX(-50%) translateY(20px)',
-    backgroundColor: isDark ? 'rgba(33, 33, 33, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-    color: isDark ? '#ffffff' : '#0f0f0f',
-    padding: '10px 18px',
-    borderRadius: '24px',
-    fontSize: '13px',
-    fontWeight: '600',
-    fontFamily: 'Roboto, Arial, sans-serif',
-    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
-    border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.05)',
-    zIndex: '100000',
-    opacity: '0',
-    transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-    pointerEvents: 'none',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-  })
-
-  toast.textContent = message
-  document.body.appendChild(toast)
-  activeFeedFreeToast = toast
-
-  requestAnimationFrame(() => {
-    toast.style.transform = 'translateX(-50%) translateY(0)'
-    toast.style.opacity = '1'
-  })
-
-  setTimeout(() => {
-    toast.style.transform = 'translateX(-50%) translateY(20px)'
-    toast.style.opacity = '0'
-    setTimeout(() => {
-      toast.remove()
-      if (activeFeedFreeToast === toast) {
-        activeFeedFreeToast = null
-      }
-    }, 250)
-  }, 2000)
-}
-
 async function toggleAudioOnlyMode(): Promise<void> {
   try {
     const s = await loadState()
     const nextMode = !s.youtube.musicOnlyMode
     s.youtube.musicOnlyMode = nextMode
     await saveState(s)
-    showFeedFreeToast(nextMode ? 'Audio Mode: Enabled 🎧' : 'Audio Mode: Disabled 📺')
+    showFeedFreeToast(nextMode ? 'Audio Mode: Enabled 🎧' : 'Audio Mode: Disabled 📺', 'Roboto, Arial, sans-serif')
   } catch (e) {
     err('Failed to toggle musicOnlyMode via shortcut:', e)
   }
@@ -1132,7 +1064,7 @@ async function toggleGrayModeYouTube(): Promise<void> {
     const nextMode = !s.youtube.grayMode
     s.youtube.grayMode = nextMode
     await saveState(s)
-    showFeedFreeToast(nextMode ? 'Grayscale Mode: Enabled 🌓' : 'Grayscale Mode: Disabled 🎨')
+    showFeedFreeToast(nextMode ? 'Grayscale Mode: Enabled 🌓' : 'Grayscale Mode: Disabled 🎨', 'Roboto, Arial, sans-serif')
   } catch (e) {
     err('Failed to toggle grayMode via shortcut:', e)
   }
@@ -1174,8 +1106,6 @@ async function init(): Promise<void> {
     }
 
     setupYouTubeLogoInterceptor(() => currentState)
-    handleYouTubeRedirect(state)
-    updateYouTubeLogoLink(state)
     document.addEventListener('yt-navigate-finish', onYouTubeNavigate)
     document.addEventListener('keydown', handleKeyboardShortcut)
     onStateChanged(handleStateChange)

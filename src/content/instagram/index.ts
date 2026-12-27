@@ -5,6 +5,7 @@ import { getActiveRules } from './rules'
 import { syncFloatingDMs } from './floating-dms'
 import { syncInstagramNavItems } from './nav-items'
 import { handleRedirect, isProfilePath } from './redirect'
+import { isUserTyping, showFeedFreeToast, setupStateMessageListener } from '../shared/utils'
 import type { FeedFreeState } from '../../types'
 
 const log = console.log.bind(console, '[FeedFree:Instagram]')
@@ -684,88 +685,13 @@ function handleStateChange(state: FeedFreeState): void {
 }
 
 function setupMessageListener(): void {
-  chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse): boolean | undefined => {
-    try {
-      const msg = message as { type: string; state?: FeedFreeState }
-      if (msg.type === 'feedfree:state' && msg.state) {
-        log('onMessage received — has state:', msg.state.globalEnabled)
-        handleStateChange(msg.state)
-        sendResponse?.({ ok: true })
-      }
-    } catch (e) {
-      err('onMessage handler failed:', e)
-    }
-    return undefined
-  })
-}
-
-function isUserTyping(): boolean {
-  const active = document.activeElement
-  if (!active) return false
-  const tagName = active.tagName.toLowerCase()
-  return (
-    tagName === 'input' ||
-    tagName === 'textarea' ||
-    active.hasAttribute('contenteditable') ||
-    active.getAttribute('role') === 'textbox'
+  setupStateMessageListener(
+    (state) => {
+      log('onMessage received — has state:', state.globalEnabled)
+      handleStateChange(state)
+    },
+    (e) => err('onMessage handler failed:', e),
   )
-}
-
-let activeFeedFreeToast: HTMLDivElement | null = null
-
-function showFeedFreeToast(message: string): void {
-  if (activeFeedFreeToast) {
-    activeFeedFreeToast.remove()
-  }
-
-  const toast = document.createElement('div')
-  toast.id = 'ff-status-toast'
-
-  const isDark = document.documentElement.hasAttribute('dark') ||
-    getComputedStyle(document.body).backgroundColor !== 'rgb(255, 255, 255)'
-
-  Object.assign(toast.style, {
-    position: 'fixed',
-    bottom: '60px',
-    left: '50%',
-    transform: 'translateX(-50%) translateY(20px)',
-    backgroundColor: isDark ? 'rgba(33, 33, 33, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-    color: isDark ? '#ffffff' : '#0f0f0f',
-    padding: '10px 18px',
-    borderRadius: '24px',
-    fontSize: '13px',
-    fontWeight: '600',
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
-    border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.05)',
-    zIndex: '100000',
-    opacity: '0',
-    transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-    pointerEvents: 'none',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-  })
-
-  toast.textContent = message
-  document.body.appendChild(toast)
-  activeFeedFreeToast = toast
-
-  requestAnimationFrame(() => {
-    toast.style.transform = 'translateX(-50%) translateY(0)'
-    toast.style.opacity = '1'
-  })
-
-  setTimeout(() => {
-    toast.style.transform = 'translateX(-50%) translateY(20px)'
-    toast.style.opacity = '0'
-    setTimeout(() => {
-      toast.remove()
-      if (activeFeedFreeToast === toast) {
-        activeFeedFreeToast = null
-      }
-    }, 250)
-  }, 2000)
 }
 
 async function toggleGrayModeInstagram(): Promise<void> {

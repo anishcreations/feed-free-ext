@@ -50,19 +50,69 @@ export interface InstagramState {
   nukeDashboard: boolean
 }
 
+export interface XState {
+  nukeHomeFeed: boolean
+  forceFollowingTab: boolean
+  homeRedirectTarget: 'profile' | 'following' | 'bookmarks' | 'messages'
+  blockMessages: boolean
+  nukePromoted: boolean
+  nukeTrends: boolean
+  nukeWhoToFollow: boolean
+  nukeExplore: boolean
+  nukeGrok: boolean
+  nukeMetrics: boolean
+  nukeNotifications: boolean
+  grayMode: boolean
+}
+
+export interface LinkedInState {
+  nukeHomeFeed: boolean
+  homeRedirectTarget: 'jobs' | 'messaging' | 'profile' | 'network' | 'blank'
+  nukePromoted: boolean
+  nukeNews: boolean
+  nukeSidebarRecs: boolean
+  nukeProfileSuggestions: boolean
+  nukeMessagingOverlay: boolean
+  nukeNotifications: boolean
+  nukeMetrics: boolean
+  grayMode: boolean
+}
+
+export interface RedditState {
+  redirectHomeToFollowing: boolean
+  homeRedirectTarget: 'following' | 'profile' | 'saved'
+  nukeHomeFeed: boolean
+  nukeRecommendedPosts: boolean
+  nukePromoted: boolean
+  nukePopularAndAll: boolean
+  nukeGames: boolean
+  nukeSidebarRecs: boolean
+  nukeRecentCommunities: boolean
+  nukeChat: boolean
+  nukeComments: boolean
+  nukeNotifications: boolean
+  grayMode: boolean
+}
+
 export interface FeedFreeState {
   version: string
   globalEnabled: boolean
   youtube: YouTubeState
   instagram: InstagramState
+  x: XState
+  linkedin: LinkedInState
+  reddit: RedditState
 }
 
-export type Platform = 'youtube' | 'instagram'
+export type Platform = 'youtube' | 'instagram' | 'x' | 'linkedin' | 'reddit'
 
 export type TogglePath =
   | 'globalEnabled'
   | `youtube.${keyof YouTubeState}`
   | `instagram.${keyof InstagramState}`
+  | `x.${keyof XState}`
+  | `linkedin.${keyof LinkedInState}`
+  | `reddit.${keyof RedditState}`
 
 export interface SelectorRule {
   selector: string

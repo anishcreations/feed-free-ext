@@ -1,4 +1,5 @@
 import type { FeedFreeState } from '../../types'
+import { canRedirectSafely } from '../shared/utils'
 
 const log = console.log.bind(console, '[FeedFree:YouTube]')
 const err = console.error.bind(console, '[FeedFree:YouTube]')
@@ -11,6 +12,8 @@ export function handleYouTubeRedirect(state: FeedFreeState): boolean {
     const isHome = path === '/' || path === ''
     if (!isHome) return false
 
+    if (!canRedirectSafely('youtube')) return false
+
     log('redirectHomeToSubscriptions — redirecting to /feed/subscriptions')
     location.replace('/feed/subscriptions')
     return true
@@ -20,7 +23,7 @@ export function handleYouTubeRedirect(state: FeedFreeState): boolean {
   }
 }
 
-let logoListenerAttached = false
+let activeLogoDisposer: (() => void) | null = null
 
 export function updateYouTubeLogoLink(state: FeedFreeState): void {
   try {
@@ -34,11 +37,10 @@ export function updateYouTubeLogoLink(state: FeedFreeState): void {
   }
 }
 
-export function setupYouTubeLogoInterceptor(getState: () => FeedFreeState | null): void {
-  if (logoListenerAttached) return
-  logoListenerAttached = true
+export function setupYouTubeLogoInterceptor(getState: () => FeedFreeState | null): () => void {
+  if (activeLogoDisposer) return activeLogoDisposer
 
-  document.addEventListener('click', (event) => {
+  const onClick = (event: MouseEvent): void => {
     const state = getState()
     if (!state || !state.globalEnabled || !state.youtube.redirectHomeToSubscriptions) return
 
@@ -49,9 +51,7 @@ export function setupYouTubeLogoInterceptor(getState: () => FeedFreeState | null
     if (!logoAnchor) return
 
     const href = logoAnchor.getAttribute('href')
-    // Only intercept if this is the logo or leading to YouTube root home
     if (href === '/' || href === '' || logoAnchor.id === 'logo' || logoAnchor.closest('ytd-topbar-logo-renderer')) {
-      // If user clicked with modifier keys (ctrl, cmd, shift), the updated href='/feed/subscriptions' handles it naturally.
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
         return
       }
@@ -59,13 +59,24 @@ export function setupYouTubeLogoInterceptor(getState: () => FeedFreeState | null
       event.preventDefault()
       event.stopPropagation()
 
-      // Prefer native SPA navigation if a subscriptions link is available in the DOM
-      const subsLink = document.querySelector<HTMLAnchorElement>('ytd-guide-entry-renderer a[href="/feed/subscriptions"], ytd-mini-guide-entry-renderer a[href="/feed/subscriptions"], a[href="/feed/subscriptions"]')
+      const subsLink = document.querySelector<HTMLAnchorElement>(
+        'ytd-guide-entry-renderer a[href="/feed/subscriptions"], ytd-mini-guide-entry-renderer a[href="/feed/subscriptions"], a[href="/feed/subscriptions"]',
+      )
       if (subsLink) {
         subsLink.click()
       } else {
         location.assign('/feed/subscriptions')
       }
     }
-  }, true)
+  }
+
+  document.addEventListener('click', onClick, true)
+  const dispose = (): void => {
+    document.removeEventListener('click', onClick, true)
+    if (activeLogoDisposer === dispose) {
+      activeLogoDisposer = null
+    }
+  }
+  activeLogoDisposer = dispose
+  return dispose
 }

@@ -1,4 +1,4 @@
-import type { SelectorRule } from '../types'
+import type { Platform, SelectorRule } from '../types'
 import { CENTER_PLAYER_RULES, BLUR_THUMBNAIL_RULES } from '../content/youtube/layout'
 
 export const YOUTUBE: Record<string, SelectorRule | SelectorRule[]> = {
@@ -979,20 +979,316 @@ export const INSTAGRAM: Record<string, SelectorRule | SelectorRule[]> = {
   },
 }
 
+export const X: Record<string, SelectorRule | SelectorRule[]> = {
+  homeFeed: [
+    {
+      selector: '[data-testid="primaryColumn"] section[role="region"]',
+      fallbacks: [
+        '[aria-label*="Timeline: Your Home Timeline"]',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  trends: [
+    {
+      selector: '[data-testid="sidebarColumn"] [aria-label="Timeline: Trending now"]',
+      fallbacks: [
+        '[data-testid="trend"]',
+        '[data-testid="sidebarColumn"] section[role="region"]:has([data-testid="trend"])',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  whoToFollow: [
+    {
+      selector: '[data-testid="sidebarColumn"] aside[aria-label="Who to follow"]',
+      fallbacks: [
+        '[data-testid="sidebarColumn"] aside[aria-label="Subscribe to Premium"]',
+        '[data-testid="sidebarColumn"] aside[aria-label*="Relevant people" i]',
+        '[data-testid="sidebarColumn"] [data-testid="UserCell"]',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  explore: [
+    {
+      selector: 'a[href="/explore"]',
+      fallbacks: [
+        '[data-testid="AppTabBar_Explore_Link"]',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  grok: [
+    {
+      selector: 'a[href="/i/grok"]',
+      fallbacks: [
+        'a[aria-label="Grok"]',
+        'button[aria-label="Grok actions"]',
+        '[data-testid="GrokDrawer"]',
+        '[data-testid="grokImgGen"]',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  metrics: [
+    {
+      selector: 'article[data-testid="tweet"] [data-testid="app-text-transition-container"]',
+      fallbacks: [
+        'article[data-testid="tweet"] a[href$="/analytics"]',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  notifications: [
+    {
+      selector: 'a[href="/notifications"]',
+      fallbacks: [
+        '[data-testid="AppTabBar_Notifications_Link"]',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  messages: [
+    {
+      selector: 'a[href="/messages"], a[href^="/messages/"], [data-testid="AppTabBar_DirectMessage_Link"], [data-testid="DMDrawer"], [data-testid="DMDrawerHeader"]',
+      fallbacks: [],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  promoted: [
+    {
+      selector: 'article[data-testid="tweet"]:has([data-testid="placementTracking"]), div[data-testid="cellInnerDiv"]:has([data-testid="placementTracking"])',
+      fallbacks: [],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  grayMode: {
+    selector: 'html',
+    fallbacks: [],
+    property: 'filter',
+    value: 'grayscale(100%)',
+  },
+}
+
+export const LINKEDIN: Record<string, SelectorRule | SelectorRule[]> = {
+  homeFeed: [
+    {
+      selector: '[aria-label^="Main Feed"], [data-testid="mainFeed"], [data-view-name="feed-full-update"], main.scaffold-layout__main .scaffold-finite-scroll, .core-rail .scaffold-finite-scroll, .scaffold-finite-scroll__content, .feed-shared-update-v2, [data-ff-li-hidden="homeFeed"]',
+      fallbacks: [],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  promoted: [
+    {
+      selector: '[data-ff-li-hidden="promoted"]',
+      fallbacks: [],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  news: [
+    {
+      selector: '#feed-news-module, div[id*="feed-news-module"], .news-module, [data-view-name*="news"], [data-view-name*="puzzle"], [data-view-name*="game"], aside[aria-label*="LinkedIn News"], aside[aria-label*="News"], section:has(a[href*="/games/"]), [data-ff-li-hidden="news"]',
+      fallbacks: [],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  sidebarRecs: [
+    {
+      selector: 'aside.scaffold-layout__aside, aside[aria-label*="LinkedIn News"], aside[aria-label*="Add to your feed"], [data-view-name*="right-rail"], [data-testid*="right-rail"], .feed-follows-module, .ad-banner-container, iframe[data-ad-banner], iframe[title*="advertisement" i], [data-view-name*="ad-banner"], [data-ff-li-hidden="sidebarRecs"]',
+      fallbacks: [],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  profileSuggestions: [
+    {
+      selector: '[data-view-name*="browsemap"], [data-view-name*="pymk"], [data-view-name*="people-also-viewed"], [data-view-name*="more-profiles"], [data-ff-li-hidden="profileSuggestions"]',
+      fallbacks: [],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  messagingOverlay: [
+    {
+      selector: '#msg-overlay, aside.msg-overlay-container, .msg-overlay-container, .msg-overlay-list-bubble, .msg-overlay-conversation-bubble, aside[aria-label*="Messaging" i], div[data-test-id*="msg-overlay"], div[data-testid*="msg-overlay"], [data-view-name="messaging-overlay"], [data-ff-li-hidden="messagingOverlay"]',
+      fallbacks: [],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  notifications: [
+    {
+      selector: '.global-nav__primary-item:has(a[href*="/notifications"]), nav li:has(a[href*="/notifications"]), header a[href*="/notifications"], nav a[href*="/notifications"], [data-view-name="nav-notifications"]',
+      fallbacks: [],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  metrics: [
+    {
+      selector: '.social-details-social-counts, .update-v2-social-activity .social-details-social-counts, [data-view-name*="social-count"], [data-view-name*="reaction-count"], [data-view-name="feed-reaction-count"], [data-view-name="feed-comment-count"], [data-testid*="social-details-react"], button[aria-label*="reaction" i] > span',
+      fallbacks: [],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  grayMode: {
+    selector: 'html',
+    fallbacks: [],
+    property: 'filter',
+    value: 'grayscale(100%)',
+  },
+}
+
+export const REDDIT: Record<string, SelectorRule | SelectorRule[]> = {
+  homeFeed: [
+    {
+      selector: 'shreddit-feed',
+      fallbacks: [
+        '#siteTable',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  recommendedPosts: [
+    {
+      selector: 'shreddit-post[recommendation-source], shreddit-post:has(> div[slot="recommendation-bar"]), shreddit-post:has(shreddit-join-button)',
+      fallbacks: [
+        'article:has(> shreddit-post[recommendation-source]) + hr',
+        'article:has(> shreddit-post:has(shreddit-join-button)) + hr',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  promoted: [
+    {
+      selector: 'shreddit-ad-post, shreddit-comments-page-ad, shreddit-post[promoted], shreddit-post[is-promoted], shreddit-post[ad-id], .promotedlink',
+      fallbacks: [],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  popularAndAll: [
+    {
+      selector: 'a[href="/r/popular/"], a[href="/r/popular"], a[href="/r/all/"], a[href="/r/all"], a[href="/explore/"], a[href="/explore"]',
+      fallbacks: [
+        'li#popular-posts',
+        'li#all-posts',
+        'li#explore-posts',
+        'left-nav-top-section a[href*="/r/popular"]',
+        'left-nav-top-section a[href*="/r/all"]',
+        'left-nav-top-section a[href*="/explore"]',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  games: [
+    {
+      selector: 'shreddit-post[app-slug], left-nav-games-section, a[href="/games"], a[href="/games/"], a[href^="/games/"], [noun="games"]',
+      fallbacks: [
+        'article:has(> shreddit-post[app-slug]) + hr',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  sidebarRecs: [
+    {
+      selector: '#right-sidebar-container, .right-side-bar-container, .right-sidebar-container, aside.right-sidebar, pdp-right-rail',
+      fallbacks: [
+        'recent-posts',
+        'aside[aria-label="Popular Communities"]',
+        '.side .spacer:has(.trending-subreddits)',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  recentCommunities: [
+    {
+      selector: 'left-nav-recent-section, reddit-recent-pages',
+      fallbacks: [],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  chat: [
+    {
+      selector: '#header-action-item-chat-button, reddit-chat-header-button, a[href="/chat"], a[href="/chat/"], a[href^="/chat/"], a[href^="https://chat.reddit.com"]',
+      fallbacks: [],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  comments: [
+    {
+      selector: 'shreddit-comment-tree',
+      fallbacks: [
+        '#comment-tree',
+        '.commentarea',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  notifications: [
+    {
+      selector: '#notifications-inbox-button, reddit-notifications-badge',
+      fallbacks: [
+        'a[href="/notifications"]',
+        'a[href="/notifications/"]',
+        '#notifications',
+      ],
+      property: 'display',
+      value: 'none',
+    },
+  ],
+  grayMode: {
+    selector: 'html',
+    fallbacks: [],
+    property: 'filter',
+    value: 'grayscale(100%)',
+  },
+}
+
+const PLATFORM_MAPS: Record<Platform, Record<string, SelectorRule | SelectorRule[]>> = {
+  youtube: YOUTUBE,
+  instagram: INSTAGRAM,
+  x: X,
+  linkedin: LINKEDIN,
+  reddit: REDDIT,
+}
+
 export function getSelectorEntries(
-  platform: 'youtube' | 'instagram',
+  platform: Platform,
   ruleName: string,
 ): SelectorRule[] {
-  const map = platform === 'youtube' ? YOUTUBE : INSTAGRAM
+  const map = PLATFORM_MAPS[platform]
   const entry = map[ruleName]
   if (!entry) return []
   return Array.isArray(entry) ? entry : [entry]
 }
 
 export function getAllSelectors(
-  platform: 'youtube' | 'instagram',
+  platform: Platform,
 ): Record<string, SelectorRule[]> {
-  const map = platform === 'youtube' ? YOUTUBE : INSTAGRAM
+  const map = PLATFORM_MAPS[platform]
   const result: Record<string, SelectorRule[]> = {}
   for (const [key, value] of Object.entries(map)) {
     result[key] = Array.isArray(value) ? value : [value]

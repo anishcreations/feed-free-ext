@@ -3,6 +3,19 @@ import { STORAGE_KEY, CURRENT_VERSION, createDefaultState } from '../config/defa
 
 type MigrationFn = (data: Record<string, unknown>) => Record<string, unknown>
 
+function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map((n) => Number.parseInt(n, 10) || 0)
+  const pb = b.split('.').map((n) => Number.parseInt(n, 10) || 0)
+  const len = Math.max(pa.length, pb.length)
+  for (let i = 0; i < len; i++) {
+    const da = pa[i] ?? 0
+    const db = pb[i] ?? 0
+    if (da < db) return -1
+    if (da > db) return 1
+  }
+  return 0
+}
+
 const migrations: Record<string, MigrationFn> = {
   '1.0.0': (data) => {
     delete data.lock
@@ -46,7 +59,7 @@ function applyMigrations(raw: Record<string, unknown>): FeedFreeState {
     }
     delete youtube.nukeSidebar
   }
-  const normalized = { ...raw, youtube }
+  const normalized: Record<string, unknown> = { ...raw, youtube }
   const currentVersion = (raw.version as string) || '0.0.0'
 
   if (currentVersion === CURRENT_VERSION) {
@@ -54,14 +67,14 @@ function applyMigrations(raw: Record<string, unknown>): FeedFreeState {
   }
 
   let migrated: Record<string, unknown> = { ...normalized }
-  const versionKeys = Object.keys(migrations).sort()
+  const versionKeys = Object.keys(migrations).sort(compareVersions)
 
   for (const version of versionKeys) {
     migrated = migrations[version](migrated)
     migrated.version = version
   }
 
-  // Force strip lock if it still exists
+  // Force strip legacy lock if it still exists
   delete migrated.lock
   migrated.version = CURRENT_VERSION
   return migrated as unknown as FeedFreeState
@@ -77,24 +90,38 @@ export async function loadState(): Promise<FeedFreeState> {
       return defaults
     }
     const migrated = applyMigrations(raw)
-    
-    // Deep merge migrated state with defaults to ensure all keys exist (e.g. grayMode)
+
+    // Deep merge migrated state with defaults to ensure all keys exist
     const defaults = createDefaultState()
     const merged: FeedFreeState = {
       ...defaults,
       ...migrated,
       version: CURRENT_VERSION,
-      youtube: { ...defaults.youtube, ...migrated.youtube },
+      youtube: {
+        ...defaults.youtube,
+        ...migrated.youtube,
+        musicOnlyTogglePosition: {
+          ...defaults.youtube.musicOnlyTogglePosition,
+          ...(migrated.youtube?.musicOnlyTogglePosition ?? {}),
+        },
+      },
       instagram: { ...defaults.instagram, ...migrated.instagram },
+      x: { ...defaults.x, ...migrated.x },
+      linkedin: { ...defaults.linkedin, ...migrated.linkedin },
+      reddit: { ...defaults.reddit, ...migrated.reddit },
     }
-    
+
     if (JSON.stringify(raw) !== JSON.stringify(merged)) {
       await chrome.storage.local.set({ [STORAGE_KEY]: merged })
     }
     return merged
   } catch {
     const defaults = createDefaultState()
-    await chrome.storage.local.set({ [STORAGE_KEY]: defaults })
+    try {
+      await chrome.storage.local.set({ [STORAGE_KEY]: defaults })
+    } catch {
+      /* silent — extension context may be invalidated */
+    }
     return defaults
   }
 }

@@ -1,7 +1,22 @@
 import { create } from 'zustand'
-import type { FeedFreeState, YouTubeState, InstagramState } from '../types'
+import type {
+  FeedFreeState,
+  YouTubeState,
+  InstagramState,
+  XState,
+  LinkedInState,
+  RedditState,
+  Platform,
+} from '../types'
 import { loadState, saveState, onStateChanged } from '../utils/storage'
-import { createDefaultState, DEFAULT_YOUTUBE, DEFAULT_INSTAGRAM } from '../config/defaults'
+import {
+  createDefaultState,
+  DEFAULT_YOUTUBE,
+  DEFAULT_INSTAGRAM,
+  DEFAULT_X,
+  DEFAULT_LINKEDIN,
+  DEFAULT_REDDIT,
+} from '../config/defaults'
 
 interface StoreState {
   state: FeedFreeState
@@ -10,22 +25,35 @@ interface StoreState {
   setGlobal: (enabled: boolean) => Promise<void>
   setYouTube: (partial: Partial<YouTubeState>) => Promise<void>
   setInstagram: (partial: Partial<InstagramState>) => Promise<void>
-  resetAll: (site?: 'youtube' | 'instagram') => Promise<void>
+  setX: (partial: Partial<XState>) => Promise<void>
+  setLinkedIn: (partial: Partial<LinkedInState>) => Promise<void>
+  setReddit: (partial: Partial<RedditState>) => Promise<void>
+  resetAll: (site?: Platform) => Promise<void>
 }
 
-async function persist(
-  current: FeedFreeState,
-  patch: Partial<FeedFreeState>,
-): Promise<FeedFreeState> {
-  const next = { ...current, ...patch }
-  await saveState(next)
-  return next
-}
+// Serialize storage writes so rapid consecutive toggles never race or clobber
+// earlier updates before chrome.storage.local.set finishes.
+let writeQueue: Promise<void> = Promise.resolve()
 
 async function broadcast(state: FeedFreeState): Promise<void> {
   try {
     const tabs = await chrome.tabs.query({
-      url: ['*://www.youtube.com/*', '*://youtube.com/*', '*://www.instagram.com/*', '*://instagram.com/*'],
+      url: [
+        '*://www.youtube.com/*',
+        '*://youtube.com/*',
+        '*://www.instagram.com/*',
+        '*://instagram.com/*',
+        '*://x.com/*',
+        '*://www.x.com/*',
+        '*://twitter.com/*',
+        '*://www.twitter.com/*',
+        '*://www.linkedin.com/*',
+        '*://linkedin.com/*',
+        '*://www.reddit.com/*',
+        '*://reddit.com/*',
+        '*://old.reddit.com/*',
+        '*://sh.reddit.com/*',
+      ],
     })
     for (const tab of tabs) {
       if (tab.id) {
@@ -37,6 +65,33 @@ async function broadcast(state: FeedFreeState): Promise<void> {
   } catch {
     /* host permissions not granted */
   }
+}
+
+function enqueueMutation(
+  set: (partial: Partial<StoreState>) => void,
+  get: () => StoreState,
+  updater: (current: FeedFreeState) => FeedFreeState,
+): Promise<void> {
+  const next = updater(get().state)
+  set({ state: next })
+
+  const task = writeQueue.then(async () => {
+    try {
+      await saveState(next)
+      await broadcast(next)
+    } catch {
+      // Re-sync with persisted storage if a write failed.
+      try {
+        const persisted = await loadState()
+        set({ state: persisted })
+      } catch {
+        /* ignore */
+      }
+    }
+  })
+
+  writeQueue = task.catch(() => {})
+  return task
 }
 
 export const useStore = create<StoreState>((set, get) => ({
@@ -59,49 +114,65 @@ export const useStore = create<StoreState>((set, get) => ({
     }
   },
 
-  setGlobal: async (enabled) => {
-    const current = get().state
-    const next = await persist(current, { globalEnabled: enabled })
-    set({ state: next })
-    broadcast(next)
-  },
+  setGlobal: (enabled) =>
+    enqueueMutation(set, get, (current) => ({
+      ...current,
+      globalEnabled: enabled,
+    })),
 
-  setYouTube: async (partial) => {
-    const current = get().state
-    const next = await persist(current, {
+  setYouTube: (partial) =>
+    enqueueMutation(set, get, (current) => ({
+      ...current,
       youtube: { ...current.youtube, ...partial },
-    })
-    set({ state: next })
-    broadcast(next)
-  },
+    })),
 
-  setInstagram: async (partial) => {
-    const current = get().state
-    const next = await persist(current, {
+  setInstagram: (partial) =>
+    enqueueMutation(set, get, (current) => ({
+      ...current,
       instagram: { ...current.instagram, ...partial },
-    })
-    set({ state: next })
-    broadcast(next)
-  },
+    })),
 
-  resetAll: async (site) => {
-    const current = get().state
-    let next: FeedFreeState
-    if (site === 'youtube') {
-      next = {
-        ...current,
-        youtube: { ...DEFAULT_YOUTUBE },
+  setX: (partial) =>
+    enqueueMutation(set, get, (current) => ({
+      ...current,
+      x: { ...current.x, ...partial },
+    })),
+
+  setLinkedIn: (partial) =>
+    enqueueMutation(set, get, (current) => ({
+      ...current,
+      linkedin: { ...current.linkedin, ...partial },
+    })),
+
+  setReddit: (partial) =>
+    enqueueMutation(set, get, (current) => ({
+      ...current,
+      reddit: { ...current.reddit, ...partial },
+    })),
+
+  resetAll: (site) =>
+    enqueueMutation(set, get, (current) => {
+      if (site === 'youtube') {
+        return {
+          ...current,
+          youtube: {
+            ...DEFAULT_YOUTUBE,
+            musicOnlyTogglePosition: { ...DEFAULT_YOUTUBE.musicOnlyTogglePosition },
+          },
+        }
       }
-    } else if (site === 'instagram') {
-      next = {
-        ...current,
-        instagram: { ...DEFAULT_INSTAGRAM },
+      if (site === 'instagram') {
+        return { ...current, instagram: { ...DEFAULT_INSTAGRAM } }
       }
-    } else {
-      next = createDefaultState()
-    }
-    await saveState(next)
-    set({ state: next })
-    broadcast(next)
-  },
+      if (site === 'x') {
+        return { ...current, x: { ...DEFAULT_X } }
+      }
+      if (site === 'linkedin') {
+        return { ...current, linkedin: { ...DEFAULT_LINKEDIN } }
+      }
+      if (site === 'reddit') {
+        return { ...current, reddit: { ...DEFAULT_REDDIT } }
+      }
+      return createDefaultState()
+    }),
 }))
