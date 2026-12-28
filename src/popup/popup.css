@@ -14,6 +14,9 @@
   --accent: #0b8f70;
   --youtube: #ef4444;
   --instagram: #d946ef;
+  --x: #1d9bf0;
+  --linkedin: #2e8be8;
+  --reddit: #ff4500;
 
   /* Theme-aware surface utilities */
   --btn-bg: rgba(255, 255, 255, 0.04);
@@ -41,6 +44,7 @@
   --text: #0f172a;
   --muted: #64748b;
   --accent: #078565;
+  --linkedin: #0a66c2;
 
   --btn-bg: rgba(0, 0, 0, 0.04);
   --btn-border: rgba(0, 0, 0, 0.08);
@@ -139,9 +143,13 @@ body {
   width: 48px;
   height: 34px;
   border: 1px solid var(--surface-border);
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--btn-bg);
   color: var(--muted);
+}
+
+.platform-picker:hover {
+  background: var(--btn-hover-bg);
 }
 
 .platform-picker-face {
@@ -161,12 +169,18 @@ body {
   right: 0;
   top: calc(100% + 6px);
   z-index: 50;
-  width: 150px;
+  width: 158px;
   padding: 5px;
   border: 1px solid var(--surface-border);
   border-radius: 9px;
   background: var(--bg);
   box-shadow: 0 6px 18px #0002;
+}
+
+.platform-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .platform-menu button {
@@ -347,18 +361,19 @@ body {
 
 .supported-sites {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  justify-content: center;
+  gap: 6px;
+  max-width: 260px;
+  font-size: 12px;
 }
 
-.supported-sites b:first-child {
-  color: var(--youtube);
-}
-
-.supported-sites b:last-child {
-  color: var(--instagram);
-}
+.supported-sites b[data-site="youtube"] { color: var(--youtube); }
+.supported-sites b[data-site="instagram"] { color: var(--instagram); }
+.supported-sites b[data-site="x"] { color: var(--text); }
+.supported-sites b[data-site="linkedin"] { color: var(--linkedin); }
+.supported-sites b[data-site="reddit"] { color: var(--reddit); }
 
 .supported-sites i {
   color: var(--muted);
@@ -370,56 +385,7 @@ body {
   margin-left: 0;
 }
 
-.nested-option > .row-item,
-.nested-option > .conflict-redirect-row { padding-left: 24px; }
-.conflict-redirect-row.disabled { opacity: 0.5; }
-.conflict-redirect-row select:disabled { cursor: not-allowed; }
-
-.conflict-redirect-row {
-  min-height: 58px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid var(--border);
-}
-
-.conflict-redirect-row b,
-.conflict-redirect-row small {
-  display: block;
-}
-
-.conflict-redirect-row b {
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.conflict-redirect-row small {
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.conflict-redirect-row select {
-  min-width: 82px;
-  width: auto;
-  height: 32px;
-  flex: none;
-  padding: 0 20px 0 9px;
-  border: 1px solid var(--surface-border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 11px;
-  outline: none;
-}
-
-.conflict-redirect-row select:focus-visible {
-  outline: 2px solid var(--instagram);
-  outline-offset: 2px;
-}
+.nested-option > .row-item { padding-left: 24px; }
 
 .unsupported-panel h3 {
   color: var(--text);
@@ -652,12 +618,12 @@ body {
 }
 
 .inline-destination-select:hover:not(:disabled) {
-  border-color: var(--instagram);
+  border-color: var(--panel-accent, var(--accent));
   background-color: var(--btn-hover-bg);
 }
 
 .inline-destination-select:focus-visible {
-  outline: 2px solid var(--instagram);
+  outline: 2px solid var(--panel-accent, var(--accent));
   outline-offset: 1px;
 }
 

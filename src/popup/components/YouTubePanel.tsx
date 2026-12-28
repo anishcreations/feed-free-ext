@@ -1,3 +1,4 @@
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useStore } from '../store'
 import { Row } from './Row'
 import { MIN_BLUR_LEVEL, MAX_BLUR_LEVEL, normalizeBlurLevel } from '../../config/thumbnailBlur'
@@ -8,9 +9,16 @@ export function YouTubePanel() {
   const disabled = !state.globalEnabled
   const activeColor = 'var(--youtube)'
   const blurLevel = normalizeBlurLevel(state.youtube.thumbnailBlurLevel)
+  const [customWidthInput, setCustomWidthInput] = useState(
+    String(state.youtube.cleanPlayerCustomWidth || 1600),
+  )
+
+  useEffect(() => {
+    setCustomWidthInput(String(state.youtube.cleanPlayerCustomWidth || 1600))
+  }, [state.youtube.cleanPlayerCustomWidth])
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col" style={{ '--panel-accent': activeColor } as CSSProperties}>
       <Row
         label="Hide Home Feed"
         hint="Remove recommendations on homepage"
@@ -124,13 +132,25 @@ export function YouTubePanel() {
                   min={600}
                   max={3840}
                   step={20}
-                  value={state.youtube.cleanPlayerCustomWidth || 1600}
+                  value={customWidthInput}
                   disabled={disabled}
                   className="clean-player-custom-input"
                   onChange={(e) => {
-                    const val = Number(e.currentTarget.value)
-                    if (!Number.isNaN(val)) {
+                    const raw = e.currentTarget.value
+                    setCustomWidthInput(raw)
+                    const val = Number(raw)
+                    if (raw !== '' && !Number.isNaN(val) && val >= 600 && val <= 3840) {
                       setYouTube({ cleanPlayerCustomWidth: val })
+                    }
+                  }}
+                  onBlur={() => {
+                    const val = Number(customWidthInput)
+                    const clamped = Number.isNaN(val) || val <= 0
+                      ? 1600
+                      : Math.min(3840, Math.max(600, Math.round(val)))
+                    setCustomWidthInput(String(clamped))
+                    if (clamped !== state.youtube.cleanPlayerCustomWidth) {
+                      setYouTube({ cleanPlayerCustomWidth: clamped })
                     }
                   }}
                 />

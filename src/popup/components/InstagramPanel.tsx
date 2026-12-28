@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useStore } from '../store'
 import { Row } from './Row'
 import { Toggle } from './Toggle'
@@ -13,7 +14,7 @@ export function InstagramPanel() {
   const redirectTarget = state.instagram.homeRedirectTarget || (state.instagram.forceChronological && !state.instagram.nukeMainFeed ? 'following' : blockOn ? state.instagram.conflictRedirectTarget : 'following')
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col" style={{ '--panel-accent': activeColor } as CSSProperties}>
       {/* Feed & Navigation */}
       <div
         onClick={() =>
@@ -35,8 +36,8 @@ export function InstagramPanel() {
           </span>
           <span className="row-hint" style={{ color: 'var(--muted)' }}>
             {redirectOn && blockOn && redirectTarget === 'dms'
-              ? 'DMs blocked; will use Profile'
-              : 'Automatically redirect away from home feed'}
+              ? `DMs blocked; will use ${state.instagram.conflictRedirectTarget === 'saved' ? 'Saved' : 'Profile'}`
+              : 'Automatically redirect away from Home feed'}
           </span>
         </div>
         <div
@@ -208,7 +209,7 @@ export function InstagramPanel() {
         isLast
         onChange={(v) => setInstagram({ grayMode: v })}
       />
-
+      <div style={{ height: '24px' }} />
     </div>
   )
 }

@@ -2,11 +2,82 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from './store'
 import { YouTubePanel } from './components/YouTubePanel'
 import { InstagramPanel } from './components/InstagramPanel'
+import { XPanel } from './components/XPanel'
+import { LinkedInPanel } from './components/LinkedInPanel'
+import { RedditPanel } from './components/RedditPanel'
 import { CURRENT_VERSION } from '../config/defaults'
 import { siteFromUrl, type Site } from './site'
 import { observeScrollSize } from './scroll'
+import type { Platform } from '../types'
 
-type SelectedSite = 'auto' | 'youtube' | 'instagram'
+type SelectedSite = 'auto' | Platform
+
+const PLATFORM_OPTIONS: Array<{ id: SelectedSite; label: string }> = [
+  { id: 'auto', label: 'Auto detect' },
+  { id: 'youtube', label: 'YouTube' },
+  { id: 'instagram', label: 'Instagram' },
+  { id: 'x', label: 'X (Twitter)' },
+  { id: 'linkedin', label: 'LinkedIn' },
+  { id: 'reddit', label: 'Reddit' },
+]
+
+function PlatformIcon({ site, size = 17 }: { site: SelectedSite; size?: number }) {
+  const color =
+    site === 'instagram'
+      ? 'var(--instagram)'
+      : site === 'youtube'
+        ? 'var(--youtube)'
+        : site === 'x'
+          ? 'var(--text)'
+          : site === 'linkedin'
+            ? 'var(--linkedin)'
+            : site === 'reddit'
+              ? 'var(--reddit)'
+              : 'var(--muted)'
+
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color, flex: 'none' }}>
+      {site === 'instagram' ? (
+        <>
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        </>
+      ) : site === 'youtube' ? (
+        <>
+          <rect x="2" y="5" width="20" height="14" rx="4" />
+          <path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none" />
+        </>
+      ) : site === 'x' ? (
+        <g transform="translate(12 12) scale(0.72) translate(-12 -12)">
+          <path
+            d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+            fill="currentColor"
+            stroke="none"
+          />
+        </g>
+      ) : site === 'linkedin' ? (
+        <>
+          <rect x="3" y="3" width="18" height="18" rx="4" />
+          <circle cx="7.75" cy="8.1" r="1.15" fill="currentColor" stroke="none" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M7.75 11.2v5.3M11.6 16.5v-5.3m0 2.1a2.35 2.35 0 0 1 4.7 0v3.2" />
+        </>
+      ) : site === 'reddit' ? (
+        <>
+          <ellipse cx="12" cy="14" rx="7.2" ry="5.4" />
+          <path strokeLinecap="round" strokeWidth="1.8" d="M4.8 12.6a1.8 1.8 0 1 1 1.7-2.4M19.2 12.6a1.8 1.8 0 1 0-1.7-2.4" />
+          <circle cx="9.4" cy="13.6" r="1.15" fill="currentColor" stroke="none" />
+          <circle cx="14.6" cy="13.6" r="1.15" fill="currentColor" stroke="none" />
+          <path strokeLinecap="round" strokeWidth="1.6" d="M9.6 16.4c1.3.85 3.5.85 4.8 0" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M12 8.6 13.3 4.5l3.1.8" />
+          <circle cx="17.8" cy="5.6" r="1.35" fill="currentColor" stroke="none" />
+        </>
+      ) : (
+        <path strokeLinecap="round" strokeLinejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71m2.25 5.82a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+      )}
+    </svg>
+  )
+}
 
 async function detectSite(): Promise<Site> {
   try {
@@ -71,12 +142,13 @@ export default function PopupApp() {
   }, [])
 
   const effectiveSite = selectedSite === 'auto' ? currentSite : selectedSite
-  const isSupportedSite = effectiveSite === 'youtube' || effectiveSite === 'instagram'
+  const isSupportedSite = effectiveSite !== 'other'
   const showUnsupportedMessage = selectedSite === 'auto' && currentSite === 'other'
 
   useEffect(() => {
     const element = contentRef.current
     if (!element) return
+    element.scrollTop = 0
     return observeScrollSize(element, handleScroll)
   }, [loaded, effectiveSite, handleScroll])
 
@@ -88,11 +160,15 @@ export default function PopupApp() {
     )
   }
 
-  const resetLabel = effectiveSite === 'youtube'
-    ? 'Reset YouTube'
-    : effectiveSite === 'instagram'
-      ? 'Reset Instagram'
-      : 'Reset'
+  const resetLabels: Record<Site, string> = {
+    youtube: 'Reset YouTube',
+    instagram: 'Reset Instagram',
+    x: 'Reset X',
+    linkedin: 'Reset LinkedIn',
+    reddit: 'Reset Reddit',
+    other: 'Reset',
+  }
+  const resetLabel = resetLabels[effectiveSite]
 
   return (
     <div id="popup-root" data-theme={theme} className="popup-shell select-none">
@@ -122,23 +198,24 @@ export default function PopupApp() {
             </svg>
           </button>
           <details ref={pickerRef} className="platform-picker">
-            <summary className="platform-picker-face" aria-label={`Choose platform: ${selectedSite === 'auto' ? 'Auto detect' : selectedSite}`} title="Choose platform">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: selectedSite === 'instagram' ? 'var(--instagram)' : selectedSite === 'youtube' ? 'var(--youtube)' : 'var(--muted)' }}>
-                {selectedSite === 'instagram' ? <><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></> : selectedSite === 'youtube' ? <><rect x="2" y="5" width="20" height="14" rx="4" /><path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none" /></> : <path strokeLinecap="round" strokeLinejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71m2.25 5.82a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />}
-              </svg>
+            <summary className="platform-picker-face" aria-label={`Choose platform: ${PLATFORM_OPTIONS.find((o) => o.id === selectedSite)?.label ?? selectedSite}`} title="Choose platform">
+              <PlatformIcon site={effectiveSite === 'other' ? 'auto' : effectiveSite} />
               <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 6 5 5 5-5" /></svg>
             </summary>
             <div className="platform-menu" aria-label="Platform selection">
-              {(['auto', 'youtube', 'instagram'] as const).map((site) => (
-                <button key={site} type="button" aria-pressed={selectedSite === site} onClick={() => {
-                  setSelectedSite(site)
+              {PLATFORM_OPTIONS.map((opt) => (
+                <button key={opt.id} type="button" aria-pressed={selectedSite === opt.id} onClick={() => {
+                  setSelectedSite(opt.id)
                   if (pickerRef.current) {
                     pickerRef.current.open = false
                     pickerRef.current.querySelector('summary')?.focus()
                   }
                 }}>
-                  <span>{site === 'auto' ? 'Auto detect' : site === 'youtube' ? 'YouTube' : 'Instagram'}</span>
-                  <span aria-hidden="true">{selectedSite === site ? '✓' : ''}</span>
+                  <span className="platform-menu-item">
+                    <PlatformIcon site={opt.id} size={14} />
+                    <span>{opt.label}</span>
+                  </span>
+                  <span aria-hidden="true">{selectedSite === opt.id ? '✓' : ''}</span>
                 </button>
               ))}
             </div>
@@ -169,7 +246,17 @@ export default function PopupApp() {
           <div className="unsupported-divider" />
           <p>This site isn’t supported yet.</p>
           <span>Works on</span>
-          <div className="supported-sites"><b>YouTube</b><i>/</i><b>Instagram</b></div>
+          <div className="supported-sites">
+            <b data-site="youtube">YouTube</b>
+            <i>/</i>
+            <b data-site="instagram">Instagram</b>
+            <i>/</i>
+            <b data-site="x">X</b>
+            <i>/</i>
+            <b data-site="linkedin">LinkedIn</b>
+            <i>/</i>
+            <b data-site="reddit">Reddit</b>
+          </div>
         </section>
       )}
 
@@ -179,6 +266,9 @@ export default function PopupApp() {
           <div ref={contentRef} onScroll={handleScroll} className="settings-scroll">
             {effectiveSite === 'youtube' && <YouTubePanel />}
             {effectiveSite === 'instagram' && <InstagramPanel />}
+            {effectiveSite === 'x' && <XPanel />}
+            {effectiveSite === 'linkedin' && <LinkedInPanel />}
+            {effectiveSite === 'reddit' && <RedditPanel />}
           </div>
           {showBottomFade && (
             <>
