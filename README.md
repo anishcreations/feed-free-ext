@@ -1,6 +1,6 @@
 # Feed Free - Unbiased Feed Extension (FF – UF)
 
-Take control of your social media feeds. Block algorithmic recommendations, Shorts, Reels, suggested content, comments, and more on YouTube and Instagram. Supports YouTube and Instagram navigation within the same page.
+Take control of your social media feeds. Block algorithmic recommendations, Shorts, Reels, suggested content, comments, and more on YouTube, Instagram, X (Twitter), LinkedIn, and Reddit. Supports navigation within the same page.
 
 
 ### Get it on:
@@ -25,7 +25,7 @@ Take control of your social media feeds. Block algorithmic recommendations, Shor
 <p align="center">
   <img src="assets/oops.png" alt="Unsupported Site" width="36%" />
   <br>
-  <em>On unsupported sites, the popup shows where Feed Free works. Use the platform picker to manage YouTube or Instagram settings manually.</em>
+  <em>On unsupported sites, the popup shows where Feed Free works. Use the platform picker to manage YouTube, Instagram, X, LinkedIn, or Reddit settings manually.</em>
 </p>
 
 ---
@@ -80,11 +80,47 @@ Screenshots show example settings and may not include the latest controls. Store
 - **Hide Notifications** — Hide notification controls in the sidebar/top bar and floating notification summary tooltips. Keep post like controls visible.
 - **Grayscale Mode ('G')** — Turn Instagram completely black & white with keyboard shortcut (`'G'`), floating toast notification, and independent execution from the master switch.
 
+### X (Twitter)
+- **Redirect Home** — Automatically redirect away from the algorithmic Home feed. Choose your preferred destination directly from the inline selector: **Profile**, **Following**, **Bookmarks**, or **Messages**.
+- **Hide Messages** — Remove Messages navigation & DM drawer, and redirect away from `/messages`. If Redirect Home was set to Messages, it automatically falls back to Profile.
+- **Hide Promoted Ads** — Remove promoted posts and ad cards from timelines.
+- **Hide Trends** — Remove "What's happening" and Trending topics from the sidebar.
+- **Hide Who to Follow & Premium** — Remove account suggestions and Premium upgrade prompts.
+- **Hide Explore** — Remove Explore navigation and automatically redirect `/explore` to your chosen destination (or Profile).
+- **Hide Grok** — Remove Grok navigation and drawer elements.
+- **Hide Engagement Counts** — Hide reply, repost, like, and view counts on posts.
+- **Hide Notifications** — Remove Notifications navigation.
+- **Grayscale Mode ('G')** — Turn X completely black & white with keyboard shortcut (`'G'`), independent of the master switch.
+
+### LinkedIn
+- **Redirect Home** — Automatically redirect away from the algorithmic Home feed while keeping individual post permalinks readable. Choose your destination directly from the inline selector: **Jobs**, **Messaging**, **Profile**, **My Network**, or **Hide Only**.
+- **Hide Promoted & Suggested** — Remove Promoted ads and Suggested posts from your feed.
+- **Hide News & Puzzles** — Remove LinkedIn News and Today's puzzles modules from the right sidebar.
+- **Hide Right Sidebar & Ads** — Remove right-rail suggestions and ad banners.
+- **Hide Profile Suggestions** — Remove "People you may know", "More profiles for you", "People also viewed", and "Add to your feed" widgets across Home, Profile, and Network pages.
+- **Hide Floating Messaging Dock** — Hide the bottom-right floating messaging bar while keeping full Messaging accessible.
+- **Hide Notifications** — Remove Notifications from the top navigation bar.
+- **Hide Reaction Counts** — Hide like, reaction, and comment counts on posts.
+- **Grayscale Mode ('G')** — Turn LinkedIn completely black & white with keyboard shortcut (`'G'`), independent of the master switch.
+
+### Reddit
+- **Redirect Home** — Automatically redirect away from the algorithmic Home feed (`reddit.com/` and Home/logo clicks). Choose your destination directly from the inline selector: **Following** (`/?feed=following`), **Profile** (`/user/<name>/`), or **Saved** (`/user/<name>/saved`). Specific subreddits (`/r/<subreddit>`) and post pages stay readable.
+- **Hide Recommended Posts** — Remove suggested and unjoined community posts from your feed.
+- **Hide Promoted Ads** — Remove sponsored and promoted ad cards.
+- **Hide Popular & Explore** — Remove Popular, All, and Explore links and redirect away from `/r/popular`, `/r/all`, and `/explore`.
+- **Hide Games & App Posts** — Remove the Reddit Games sidebar section and interactive Devvit game posts.
+- **Hide Right Sidebar** — Remove recent posts, popular communities, and the right rail.
+- **Hide Recent Communities** — Remove recently visited subreddits from the left sidebar.
+- **Hide Chat** — Remove the Chat icon from the top bar.
+- **Hide Comments** — Remove comment threads on post pages.
+- **Hide Notifications** — Remove the notifications bell from the top bar.
+- **Grayscale Mode ('G')** — Turn Reddit completely black & white with keyboard shortcut (`'G'`), independent of the master switch.
+
 ### Global
 - **Master toggle** — Turn feed blocking on or off.
 - **Reset** — Restore defaults for the detected or manually selected platform.
 - **Independent Appearance Modes** — Audio Only Mode & Grayscale Mode run independently of master toggle so you can stay in dark/black-and-white mode anytime via shortcuts `'A'` and `'G'`.
-- **Platform Selection** — Detect the current site automatically or select YouTube or Instagram manually.
+- **Platform Selection** — Detect the current site automatically or select any supported platform manually.
 - **Light/Dark Theme** — Switch themes using the header button.
 - **Settings sync** — Changes are sent to open supported tabs, with periodic checks to recover missed updates.
 - **Page navigation** — Reapplies settings as the site navigates without a full page reload.
@@ -105,7 +141,7 @@ See [TECHNICAL.md](TECHNICAL.md) for development commands, the full source struc
 
 ## Troubleshooting
 
-After updating a local build, reload the extension and refresh open YouTube/Instagram tabs. If a control stays visible, report the site, interface language, and exact label. Instagram controls without recognizable routes depend on supported label translations.
+After updating a local build, reload the extension and refresh open supported tabs. If a control stays visible, report the site, interface language, and exact label. Instagram controls without recognizable routes depend on supported label translations.
 
 ---
 

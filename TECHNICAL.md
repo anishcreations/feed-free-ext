@@ -60,7 +60,8 @@ src/
 ├── background/
 │   └── index.ts            # Background entry (storage initialization)
 ├── bootstrap/
-│   └── antiflicker.ts      # document_start anti-flicker script
+│   ├── antiflicker.ts       # document_start anti-flicker entry
+│   └── antiflicker-logic.ts # Pure hostname, early redirect & CSS builders
 ├── config/
 │   ├── defaults.ts         # Default state values & version configs
 │   ├── selectors.ts        # CSS element-blocking selectors
@@ -68,25 +69,43 @@ src/
 ├── content/
 │   ├── shared/
 │   │   ├── injector.ts     # Style element injector helper
-│   │   └── patron.ts       # Detect URL changes following DOM mutations
+│   │   ├── patron.ts       # Detect URL changes via DOM mutations, popstate & hashchange
+│   │   ├── runtime.ts      # Shared content-script lifecycle runtime factory
+│   │   └── utils.ts        # Shared typing check, toast notifications, redirect guard & message listener
 │   ├── youtube/
 │   │   ├── index.ts        # YouTube content script main logic
 │   │   ├── rules.ts        # YouTube-specific CSS selectors/rules
 │   │   ├── layout.ts       # Clean Player layout rules & size presets
 │   │   └── redirect.ts     # YouTube home and logo redirect to Subscriptions
-│   └── instagram/
-│       ├── index.ts        # Instagram content script main logic
-│       ├── rules.ts        # Instagram-specific CSS selectors/rules
-│       ├── explore.ts      # Explore route classification
-│       ├── redirect.ts     # Login detection and redirect handling
-│       ├── floating-dms.ts # Floating Messages launcher detection
-│       └── nav-items.ts    # Dashboard/notification control detection and restoration
+│   ├── instagram/
+│   │   ├── index.ts        # Instagram content script main logic
+│   │   ├── rules.ts        # Instagram-specific CSS selectors/rules
+│   │   ├── explore.ts      # Explore route classification
+│   │   ├── redirect.ts     # Login detection and redirect handling
+│   │   ├── floating-dms.ts # Floating Messages launcher detection
+│   │   └── nav-items.ts    # Dashboard/notification control detection and restoration
+│   ├── x/
+│   │   ├── index.ts        # X (Twitter) content script
+│   │   ├── redirect.ts     # X Profile/Bookmarks/Messages redirect & Following tab
+│   │   └── rules.ts        # X-specific CSS selectors/rules
+│   ├── linkedin/
+│   │   ├── dom.ts          # LinkedIn DOM marker helper (Promoted, News/Puzzles, Right Sidebar, Profile Suggestions, Messaging dock)
+│   │   ├── index.ts        # LinkedIn content script main logic
+│   │   ├── redirect.ts     # LinkedIn Home redirect (Jobs, Messaging, Profile, Network)
+│   │   └── rules.ts        # LinkedIn-specific CSS selectors/rules
+│   └── reddit/
+│       ├── index.ts        # Reddit content script
+│       ├── redirect.ts     # Reddit Following/Profile/Saved, Home/logo & Popular/All redirect
+│       └── rules.ts        # Reddit-specific route-scoped CSS selectors/rules
 ├── popup/
 │   ├── components/
 │   │   ├── InstagramPanel.tsx # Instagram toggle panel
-│   │   ├── YouTubePanel.tsx   # YouTube toggle panel
+│   │   ├── LinkedInPanel.tsx  # LinkedIn toggle panel
+│   │   ├── RedditPanel.tsx    # Reddit toggle panel
 │   │   ├── Row.tsx            # Standard setting toggle row component
-│   │   └── Toggle.tsx         # Reusable toggle switch UI component
+│   │   ├── Toggle.tsx         # Reusable toggle switch UI component
+│   │   ├── XPanel.tsx         # X (Twitter) toggle panel
+│   │   └── YouTubePanel.tsx   # YouTube toggle panel
 │   ├── PopupApp.tsx        # Main Popup React application
 │   ├── index.html          # Popup HTML entry point
 │   ├── index.tsx           # Popup React mounting logic
@@ -112,7 +131,7 @@ vite.config.ts              # Vite build config (dynamically builds Firefox mani
 
 ### Selectors and CSS Injection
 
-Platform rules live in `src/config/selectors.ts` and the platform-specific `rules.ts` files. They use structural selectors, attributes, ARIA labels, and some platform class names, with fallbacks where provided. YouTube and Instagram layout changes can require selector updates.
+Platform rules live in `src/config/selectors.ts` and the platform-specific `rules.ts` files. They use structural selectors, attributes, ARIA labels, and some platform class names, with fallbacks where provided. Platform layout changes can require selector updates.
 
 The shared injector applies rules through a `<style>` element on `document.documentElement`. Content scripts also handle redirects and behavior that requires JavaScript, such as player controls and some comment-hiding rules.
 
@@ -132,7 +151,7 @@ Settings reach supported tabs through three paths:
 2. **Storage events:** `chrome.storage.onChanged` listeners receive updates.
 3. **Polling:** Content scripts check stored settings every two seconds as a fallback.
 
-The popup uses Zustand. Its initialization returns a listener cleanup function and ignores asynchronous initialization results after cleanup. Reset preserves the other platform's settings when a platform is specified.
+The popup uses Zustand. Its initialization returns a listener cleanup function and ignores asynchronous initialization results after cleanup. Reset preserves the other platforms' settings when a platform is specified.
 
 ### Popup Layout and Controls
 
@@ -142,7 +161,7 @@ Setting rows use a grid with a fixed switch column. Shared styles live in `popup
 
 ### SPA Navigation Detection
 
-`DOMPatron` observes DOM mutations and checks whether `location.href` changed before running the navigation callback. This avoids treating the extension's own style changes as navigation. Detection depends on a DOM mutation occurring; it is not a guarantee of immediate filtering.
+`DOMPatron` observes DOM mutations and listens to `popstate` and `hashchange`, checking whether `location.href` changed before running the navigation callback. This avoids treating the extension's own style changes as navigation. Detection depends on a DOM mutation or history/hash event occurring; it is not a guarantee of immediate filtering.
 
 ### Anti-Flicker
 
@@ -158,12 +177,12 @@ The test dependencies require Node 22.22.2+ within the 22.x line, 24.15+ within 
 
 Run `npm run typecheck`, `npm test`, and `npm run build` before submitting code changes. Install the Chromium test browser once with `npx playwright install chromium` (`--with-deps` on Linux CI). `npm test` fails if either suite fails; browser checks are not silently skipped.
 
-- **Unit/DOM tests (`test:unit`)**: rule and route selection, settings/storage behavior, mounted Instagram popup interactions, stylesheet injection, DOM observers, and redirect handling with mocked navigation. Navigation-control tests cover translations, fragment links, sibling preservation, dynamic updates, and display restoration. Notes checks cover DM route boundaries, whole-row hiding/restoration, and preservation of unrelated lists.
+- **Unit/DOM tests (`test:unit`)**: rule and route selection across YouTube, Instagram, X, LinkedIn, and Reddit; anti-flicker hostname/redirect logic; settings/storage behavior; mounted popup and platform picker interactions; stylesheet injection, DOM observers, and redirect handling with mocked navigation. Navigation-control tests cover translations, fragment links, sibling preservation, dynamic updates, and display restoration. Notes checks cover DM route boundaries, whole-row hiding/restoration, and preservation of unrelated lists.
 - **Browser tests (`test:browser`)**: execute the YouTube/Instagram layout fixtures in headless Chromium and check rendered home/search visibility, floating Messages controls, dashboard/notification hiding and restoration, DM Notes row removal including music and arrows, and native ResizeObserver behavior. Notes checks also verify that chats move up, messaging remains usable, and inserted rows hide automatically. The dedicated Vite server does not build or alter `dist`.
 
 The Chrome API test adapter copies stored values and emits events, but remains a mock. These tests do not verify real extension storage quotas, browser messaging delivery, or installation. Browser fixtures use synthetic markup, not live Instagram/YouTube pages; they cannot establish current site selector compatibility or actual network/infinite-scroll behavior. Coverage is focused, not exhaustive across every feature.
 
-Automated tests do not replace checking the popup in both themes or verifying behavior on live YouTube and Instagram pages. For popup changes, check manual and automatic platform selection, master on/off, platform-specific reset, nested controls, and scrolling.
+Automated tests do not replace checking the popup in both themes or verifying behavior on live supported platforms. For popup changes, check manual and automatic platform selection, master on/off, platform-specific reset, nested controls, and scrolling.
 
 ## Version Metadata
 

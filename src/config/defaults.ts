@@ -8,7 +8,7 @@ import type {
   RedditState,
 } from '../types'
 
-export const CURRENT_VERSION = '1.8.1'
+export const CURRENT_VERSION = '1.9.0'
 
 export const DEFAULT_YOUTUBE: YouTubeState = {
   nukeHomeFeed: false,

@@ -8,14 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [v1.9.0] - 2026-12-28
 
 ### Added
+- **X (Twitter) Support**: Unified `Redirect Home` selector (**Profile**, **Following**, **Bookmarks**, or **Messages**), Hide Messages (with `/messages` redirect & conflict fallback to Profile), Hide Promoted Ads, Hide Trends, Hide Who to Follow & Premium, Hide Explore (with redirect), Hide Grok, Hide Engagement Counts, Hide Notifications, and independent Grayscale Mode (`'G'`).
+- **LinkedIn Support**: Unified `Redirect Home` selector (**Jobs**, **Messaging**, **Profile**, **My Network**, or **Hide Only**), resilient Ember + obfuscated React/SDUI selectors (`aria-label`, `data-view-name`, `data-testid`), DOM markers + `MutationObserver` for Hide Promoted & Suggested, Hide News & Puzzles, Hide Right Sidebar & Ads, Hide Profile Suggestions ("People you may know", "More profiles for you", "People also viewed"), and Hide Floating Messaging Dock, plus Hide Notifications, Hide Reaction Counts, and independent Grayscale Mode (`'G'`).
+- **Reddit Support**: Unified `Redirect Home` selector (**Following** `/?feed=following`, **Profile**, or **Saved**) + Home/logo click interception, keeps specific subreddits and posts readable, Hide Recommended Posts, Hide Promoted Ads, Hide Popular & Explore (with redirect), Hide Games & App Posts, Hide Right Sidebar, Hide Recent Communities, Hide Chat, Hide Comments, Hide Notifications, and independent Grayscale Mode (`'G'`), including `sh.reddit.com`.
 - **YouTube Redirect Home to Subscriptions**: Automatically redirect `youtube.com/` directly to `/feed/subscriptions` without displaying the recommended home feed. Intercepts both direct visits and clicks on the YouTube top-left logo, preserving modifier-key clicks (Ctrl/Cmd/Shift) for opening tabs.
 - **Clean Player Sizing & Native On-Player Button**:
   - Added size presets under Clean Player: **Default (1120px)**, **Wide (1440px)**, **Full Width**, and **Custom Width** with a numeric pixel input in the popup.
   - Injected an on-player button into YouTube's native control bar (`.ytp-right-controls` beside Theater and Fullscreen buttons) that cycles through presets on single-click with visual feedback and status toast notifications.
-- Unit tests for YouTube redirect, logo navigation interception, and Clean Player size variations in Vitest.
+- **Expanded Unit Test Suite**: Added unit/DOM coverage across all 5 platforms, anti-flicker hostname/redirect logic, serialized popup store writes, and `PopupApp` end-to-end interactions (`166` tests across `13` files).
+
+### Fixed
+- **YouTube Shadow DOM & Music Overlay**: Allow `injectShadowStyles` to clean up injected shadow styles when Master Switch is turned off while keeping Audio Only Mode active independently; fix `#ff-music-toggle-btn` hover/active transform origin; reset Shorts search notification toast state when leaving `/results` or disabling the toggle.
+- **Instagram & LinkedIn Detection**: Broadened Instagram Floating Messages `"Messages"` / `"Direct"` launcher detection with an 85% viewport height cap; added LinkedIn curly-apostrophe (`Today’s puzzles`), right-rail column, and fixed messaging dock detection.
+- **Popup Store & Polish**: Serialized `chrome.storage.local.set` writes via FIFO `writeQueue` in the Zustand store to prevent race conditions on rapid toggles; smoothed Clean Player Custom Width input editing (clamping on blur); dynamically reflected `Saved` vs `Profile` in Instagram's Redirect Home conflict hint; refined 5-platform picker icons and dark-mode contrast.
+- **Storage Migration**: Compare migration versions numerically and guard fallback `storage.local.set` calls against invalidated extension contexts.
+
+### Changed
+- **Code Streamlining**: Extracted shared `createPlatformRuntime()`, `isUserTyping()`, `showFeedFreeToast()` (fixing rapid-toast timer cleanup and transparent-background contrast), `canRedirectSafely()` redirect-loop guard, `setupStateMessageListener()`, and `antiflicker-logic.ts`; added `popstate`/`hashchange` listeners to `DOMPatron`; removed empty legacy `src/platforms/` and `src/shared/` directories; extended `antiflicker.ts`, popup platform picker, and platform-specific Reset to all 5 platforms.
 
 ## [v1.8.1] - 2026-10-05
 

@@ -1,12 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDefaultState } from '../src/config/defaults'
-import { handleYouTubeRedirect, updateYouTubeLogoLink } from '../src/content/youtube/redirect'
+import { resetRedirectGuard } from '../src/content/shared/utils'
+import {
+  handleYouTubeRedirect,
+  setupYouTubeLogoInterceptor,
+  updateYouTubeLogoLink,
+} from '../src/content/youtube/redirect'
 
 describe('YouTube Redirect', () => {
   const originalLocation = window.location
+  let disposeInterceptor: (() => void) | null = null
 
   beforeEach(() => {
+    resetRedirectGuard()
     delete (window as any).location
     window.location = {
       ...originalLocation,
@@ -19,6 +26,9 @@ describe('YouTube Redirect', () => {
   })
 
   afterEach(() => {
+    disposeInterceptor?.()
+    disposeInterceptor = null
+    resetRedirectGuard()
     window.location = originalLocation
     vi.restoreAllMocks()
   })
@@ -72,5 +82,43 @@ describe('YouTube Redirect', () => {
     state.youtube.redirectHomeToSubscriptions = false
     updateYouTubeLogoLink(state)
     expect((document.getElementById('logo') as HTMLAnchorElement).getAttribute('href')).toBe('/')
+  })
+
+  it('intercepts plain left-clicks on YouTube logo, preserves Ctrl/Cmd/Shift clicks, and cleans up on dispose', () => {
+    const state = createDefaultState()
+    state.youtube.redirectHomeToSubscriptions = true
+    document.body.innerHTML = '<a id="logo" href="/"><span>YouTube</span></a>'
+    const logoSpan = document.querySelector('#logo span') as HTMLElement
+
+    disposeInterceptor = setupYouTubeLogoInterceptor(() => state)
+
+    // Plain left click intercepts and redirects via location.assign
+    logoSpan.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }))
+    expect(window.location.assign).toHaveBeenCalledWith('/feed/subscriptions')
+
+    // Ctrl+click is NOT intercepted (lets browser open a new tab)
+    ;(window.location.assign as ReturnType<typeof vi.fn>).mockClear()
+    logoSpan.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey: true }))
+    expect(window.location.assign).not.toHaveBeenCalled()
+
+    // Meta+click is NOT intercepted
+    logoSpan.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true }))
+    expect(window.location.assign).not.toHaveBeenCalled()
+
+    // After disposal, clicks are no longer intercepted
+    disposeInterceptor()
+    disposeInterceptor = null
+    logoSpan.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }))
+    expect(window.location.assign).not.toHaveBeenCalled()
+  })
+
+  it('prevents infinite redirect loops via redirect guard', () => {
+    const state = createDefaultState()
+    state.youtube.redirectHomeToSubscriptions = true
+
+    expect(handleYouTubeRedirect(state)).toBe(true)
+    expect(handleYouTubeRedirect(state)).toBe(true)
+    expect(handleYouTubeRedirect(state)).toBe(true)
+    expect(handleYouTubeRedirect(state)).toBe(false)
   })
 })

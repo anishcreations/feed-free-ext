@@ -10,7 +10,7 @@ We believe your data belongs to you. Feed Free is architected from the ground up
 ### 2. Browser Extensions API Usage
 Feed Free reads limited structural parameters purely to execute its local user interface layout configurations:
 - **Storage API:** Used exclusively to store your customized feature toggle states on your browser's local sandboxed storage.
-- **Host Permissions (YouTube & Instagram):** Used strictly to identify layout DOM elements in real-time, executing CSS style blocks and MutationObservers to block algorithmic recommenders locally inside your active browser session.
+- **Host Permissions (YouTube, Instagram, X, LinkedIn & Reddit):** Used strictly to identify layout DOM elements in real-time, executing CSS style blocks and MutationObservers to block algorithmic recommenders locally inside your active browser session.
 
 ### 3. Data Transmission & Security
 Because zero bytes of information are collected, no user data is ever uploaded to external cloud servers, databases, or third-party networks. Your parameters are stored securely inside the browser's sandboxed storage partition.

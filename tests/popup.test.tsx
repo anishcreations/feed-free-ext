@@ -6,6 +6,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createDefaultState, STORAGE_KEY } from '../src/config/defaults'
 import { InstagramPanel } from '../src/popup/components/InstagramPanel'
 import { YouTubePanel } from '../src/popup/components/YouTubePanel'
+import { XPanel } from '../src/popup/components/XPanel'
+import { LinkedInPanel } from '../src/popup/components/LinkedInPanel'
+import { RedditPanel } from '../src/popup/components/RedditPanel'
 import { useStore } from '../src/popup/store'
 import { createChromeStorage } from './helpers/chrome'
 
@@ -127,5 +130,64 @@ it('toggles YouTube Redirect Home and changes Clean Player size presets', async 
 
   fireEvent.change(customInput, { target: { value: '1800' } })
   await waitFor(() => expect(api.read(STORAGE_KEY)).toMatchObject({ youtube: { cleanPlayerSize: 'custom', cleanPlayerCustomWidth: 1800 } }))
+
+  // Clamps out-of-range custom width on blur
+  fireEvent.change(customInput, { target: { value: '200' } })
+  fireEvent.blur(customInput)
+  await waitFor(() => expect(api.read(STORAGE_KEY)).toMatchObject({ youtube: { cleanPlayerCustomWidth: 600 } }))
+})
+
+it('shows Saved in Instagram Redirect Home hint when conflictRedirectTarget is saved and DMs are blocked', async () => {
+  const initial = createDefaultState()
+  initial.instagram.nukeMainFeed = true
+  initial.instagram.homeRedirectTarget = 'dms'
+  initial.instagram.conflictRedirectTarget = 'saved'
+  initial.instagram.blockDMs = true
+  await api.storage.local.set({ [STORAGE_KEY]: initial })
+  const stop = useStore.getState().init()
+  await waitFor(() => expect(useStore.getState().loaded).toBe(true))
+
+  render(<InstagramPanel />)
+  expect(screen.getByText('DMs blocked; will use Saved')).not.toBeNull()
+  stop()
+})
+
+it('toggles X, LinkedIn, and Reddit settings and persists them to storage', async () => {
+  const user = userEvent.setup()
+
+  const xView = render(<XPanel />)
+  await user.click(screen.getByRole('switch', { name: 'Redirect Home' }))
+  const xSelect = await screen.findByRole('combobox', { name: 'Redirect destination' }) as HTMLSelectElement
+  expect(xSelect.value).toBe('profile')
+  await user.selectOptions(xSelect, 'bookmarks')
+  await waitFor(() => expect(api.read(STORAGE_KEY)).toMatchObject({ x: { nukeHomeFeed: true, homeRedirectTarget: 'bookmarks' } }))
+  await user.click(screen.getByRole('switch', { name: 'Hide Messages' }))
+  const msgOption = xSelect.querySelector('option[value="messages"]') as HTMLOptionElement
+  expect(msgOption.disabled).toBe(true)
+  xView.unmount()
+
+  const liView = render(<LinkedInPanel />)
+  await user.click(screen.getByRole('switch', { name: 'Redirect Home' }))
+  const liSelect = await screen.findByRole('combobox', { name: 'Redirect destination' }) as HTMLSelectElement
+  expect(liSelect.value).toBe('jobs')
+  await user.selectOptions(liSelect, 'profile')
+  await waitFor(() => expect(api.read(STORAGE_KEY)).toMatchObject({ linkedin: { nukeHomeFeed: true, homeRedirectTarget: 'profile' } }))
+  await user.click(screen.getByRole('switch', { name: 'Hide Promoted & Suggested' }))
+  await waitFor(() => expect(api.read(STORAGE_KEY)).toMatchObject({ linkedin: { nukePromoted: true } }))
+  await user.click(screen.getByRole('switch', { name: 'Hide News & Puzzles' }))
+  await waitFor(() => expect(api.read(STORAGE_KEY)).toMatchObject({ linkedin: { nukeNews: true } }))
+  await user.click(screen.getByRole('switch', { name: 'Hide Profile Suggestions' }))
+  await waitFor(() => expect(api.read(STORAGE_KEY)).toMatchObject({ linkedin: { nukeProfileSuggestions: true } }))
+  liView.unmount()
+
+  const redditView = render(<RedditPanel />)
+  await user.click(screen.getByRole('switch', { name: 'Redirect Home' }))
+  const redditSelect = await screen.findByRole('combobox', { name: 'Redirect destination' }) as HTMLSelectElement
+  expect(redditSelect.value).toBe('following')
+  await user.selectOptions(redditSelect, 'profile')
+  await waitFor(() => expect(api.read(STORAGE_KEY)).toMatchObject({ reddit: { nukeHomeFeed: true, homeRedirectTarget: 'profile' } }))
+  await user.click(screen.getByRole('switch', { name: 'Hide Popular & Explore' }))
+  await waitFor(() => expect(api.read(STORAGE_KEY)).toMatchObject({ reddit: { nukePopularAndAll: true } }))
+  redditView.unmount()
 })
 
